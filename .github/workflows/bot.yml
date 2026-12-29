@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "Send Telegram test message"
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -19,7 +24,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           printf "TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\n" "$TELEGRAM_BOT_TOKEN" "$TELEGRAM_CHAT_ID" > .env
-          python3 bot.py --once
+          if [ "${{ inputs.test }}" = "true" ]; then python3 bot.py --test; else python3 bot.py --once; fi
           rm .env
       - name: Save state
         run: |
