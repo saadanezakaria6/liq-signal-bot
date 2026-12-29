@@ -51,6 +51,27 @@ def fetch_bars():
             bars.append(dict(t=t,o=o,h=h,l=l,c=c,v=v or 0))
     return bars
 
+NEWS_BLOCK_MIN = 30
+NEWS_TIMES = []
+def fetch_news_times():
+    """High-impact USD events this week (ForexFactory feed). Fail open."""
+    global NEWS_TIMES
+    try:
+        req=urllib.request.Request("https://nfs.faireconomy.media/ff_calendar_thisweek.json",headers={"User-Agent":"Mozilla/5.0"})
+        data=json.loads(urllib.request.urlopen(req,timeout=20).read())
+        out=[]
+        for e in data:
+            if e.get("country")=="USD" and e.get("impact")=="High":
+                dt=datetime.datetime.fromisoformat(e["date"])
+                out.append((e.get("title","USD news"),int(dt.timestamp())))
+        NEWS_TIMES=out
+    except Exception as ex:
+        print("news calendar error:",ex); NEWS_TIMES=[]
+    return NEWS_TIMES
+
+def news_blocked(t):
+    return any(abs(t-et)<=NEWS_BLOCK_MIN*60 for _,et in NEWS_TIMES)
+
 def indicators(bars):
     n=len(bars); atr=[math.nan]*n; trs=[]
     for i,b in enumerate(bars):
@@ -147,7 +168,7 @@ def run_engine(bars, state):
                 hour=datetime.datetime.fromtimestamp(b["t"],datetime.timezone.utc).hour
                 biasOk=(b["c"]<ema50[i] and ema20[i]<ema50[i]) if setup==-1 else (b["c"]>ema50[i] and ema20[i]>ema50[i])
                 e=b["c"]; s=extreme-setup*SL_BUF*atr[i]; risk=abs(e-s)
-                if SESSION[0]<=hour<SESSION[1] and biasOk and risk<=MAX_STOP:
+                if SESSION[0]<=hour<SESSION[1] and biasOk and risk<=MAX_STOP and not news_blocked(b["t"]):
                     pos=setup; entry=e; sl=s; tp1=e+pos*RR1*risk; tp2=e+pos*RR2*risk; tp1Done=False
                     cur=dict(t=b["t"],side="BUY" if pos==1 else "SELL",entry=round(e,2),
                              sl=round(s,2),tp1=round(tp1,2),tp2=round(tp2,2),risk=round(risk,2),
@@ -171,6 +192,7 @@ def save_state(s): json.dump(s,open(STATE_FILE,"w"),indent=1)
 def sig_id(s): return f"{s['t']}-{s['side']}-{s['entry']}"
 
 def once(state, announce=True):
+    fetch_news_times()
     bars=fetch_bars()
     signals,closed,open_pos=run_engine(bars,state)
     new=0
@@ -220,9 +242,6 @@ def poll_commands(state, offset):
 
 if __name__=="__main__":
     state=load_state()
-    if "--test" in sys.argv:
-        telegram("✅ Test: LIQ Signal Bot connected. Signals will arrive here.")
-        raise SystemExit
     if "--once" in sys.argv or "--status" in sys.argv:
         bars,signals,closed,open_pos,new=once(state,announce="--once" in sys.argv)
         print(f"bars={len(bars)} last={bars[-1]['c']:.2f} signals(5d)={len(signals)} closed={len(closed)} "
