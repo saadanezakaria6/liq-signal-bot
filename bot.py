@@ -214,6 +214,9 @@ def poll_commands(state, offset):
 
 if __name__=="__main__":
     state=load_state()
+    if "--test" in sys.argv:
+        telegram("✅ Test: LIQ Signal Bot connected. Signals will arrive here.")
+        raise SystemExit
     if "--once" in sys.argv or "--status" in sys.argv:
         bars,signals,closed,open_pos,new=once(state,announce="--once" in sys.argv)
         print(f"bars={len(bars)} last={bars[-1]['c']:.2f} signals(5d)={len(signals)} closed={len(closed)} "
