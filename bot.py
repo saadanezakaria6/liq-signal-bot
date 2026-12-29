@@ -183,6 +183,12 @@ def once(state, announce=True):
                  f"Entry: {s['entry']}\nTP1: {s['tp1']}\nTP2: {s['tp2']}\nSL: {s['sl']}\n"
                  f"Paper balance: ${state['balance']:.2f} | Risk 1%: ${risk_usd:.2f} | Lot ~{lot:.3f} (paper)")
             if announce: telegram(msg)
+    state.setdefault("seen_tp1",[])
+    for s in signals:
+        if s.get("tp1_hit") and sig_id(s) in state["seen_signals"] and sig_id(s) not in state["seen_tp1"]:
+            state["seen_tp1"].append(sig_id(s))
+            if announce: telegram(f"🎯 TP1 hit: {s['side']} XAUUSD @ {s['tp1']}\n"
+                                  f"Close half. Move SL to entry {s['entry']} (breakeven), then trailing stop loss active from TP1 toward TP2 {s['tp2']}.")
     for t in closed:
         cid=sig_id(t)+t["result"]
         if cid not in state["seen_closed"]:
@@ -214,9 +220,6 @@ def poll_commands(state, offset):
 
 if __name__=="__main__":
     state=load_state()
-    if "--test" in sys.argv:
-        telegram("✅ Test: LIQ Signal Bot connected. Signals will arrive here.")
-        raise SystemExit
     if "--once" in sys.argv or "--status" in sys.argv:
         bars,signals,closed,open_pos,new=once(state,announce="--once" in sys.argv)
         print(f"bars={len(bars)} last={bars[-1]['c']:.2f} signals(5d)={len(signals)} closed={len(closed)} "
