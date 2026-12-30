@@ -1,0 +1,31 @@
+{
+ "balance": 150.0,
+ "seen_signals": [
+  "1798577100-SELL-3555.9"
+ ],
+ "seen_closed": [
+  "1798577100-SELL-3555.9SL after TP1"
+ ],
+ "closed_trades": [
+  {
+   "t": 1798577100,
+   "side": "SELL",
+   "entry": 3555.9,
+   "sl": 3559.51,
+   "tp1": 3552.29,
+   "tp2": 3548.69,
+   "risk": 3.61,
+   "tp1_hit": true,
+   "result": "SL after TP1",
+   "r": 0.0,
+   "exit_t": 1798585200
+  }
+ ],
+ "day": null,
+ "day_r": 0.0,
+ "day_trades": 0,
+ "started": "2026-12-30T01:50:01.041178",
+ "seen_tp1": [
+  "1798577100-SELL-3555.9"
+ ]
+}
